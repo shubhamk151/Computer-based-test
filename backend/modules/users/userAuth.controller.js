@@ -1,0 +1,43 @@
+import studentService from "./user.service.js";
+import asyncHandler from "../../middlewares/asyncHandler.js";
+import ApiError from "../../utils/ApiError.js";
+import { cloneDeep } from "sequelize/lib/utils";
+
+const getCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    maxAge: 12 * 60 * 60 * 1000, // 12 hours
+  };
+};
+
+export const register = asyncHandler(async (req, res) => {
+  const { user, token } = await studentService.register(req.body);
+  res.cookie("auth_token", token, getCookieOptions());
+  res.status(201).json({
+    success: true,
+    user,
+  });
+});
+
+export const login = asyncHandler(async (req, res) => {
+  const { user, token } = await studentService.login(
+    req.body.email,
+    req.body.password,
+  );
+  res.cookie("auth_token", token, getCookieOptions());
+  res.status(200).json({
+    success: true,
+    user,
+  });
+});
+
+export const getProfile = asyncHandler(async (req, res) => {
+  const user = await studentService.getProfile(req.user.id);
+  res.status(200).json({
+    success: true,
+    user,
+  });
+});
