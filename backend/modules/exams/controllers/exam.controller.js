@@ -1,8 +1,12 @@
-import examService from "./exam.service.js";
-import asyncHandler from "../../middlewares/asyncHandler.js";
+import examService from "../services/exam.service.js";
+import asyncHandler from "../../../middlewares/asyncHandler.js";
 
 export const createExam = asyncHandler(async (req, res) => {
-  const exam = await examService.createExam(req.body);
+  const examData = {
+    ...req.body,
+    createdBy: req.user.id,
+  };
+  const exam = await examService.createExam(examData);
   res.status(201).json({ success: true, exam });
 });
 

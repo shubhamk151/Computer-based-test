@@ -66,3 +66,27 @@ export const removeQuestionFromExam = async (id, questionId) => {
   const response = await api.delete(`/exams/${id}/questions/${questionId}`);
   return response.data;
 };
+
+// Update a question in exam
+export const updateExamQuestion = async (examId, questionId, questionData) => {
+  const response = await api.put(
+    `/exams/${examId}/questions/${questionId}`,
+    questionData,
+  );
+  return response.data;
+};
+
+// Delete a question from exam
+export const deleteExamQuestion = async (examId, questionId) => {
+  const response = await api.delete(`/exams/${examId}/questions/${questionId}`);
+  return response.data;
+};
+
+// Create a new question in exam
+export const createExamQuestion = async (examId, questionData) => {
+  const response = await api.post(
+    `/exams/${examId}/questions/create`,
+    questionData,
+  );
+  return response.data;
+};

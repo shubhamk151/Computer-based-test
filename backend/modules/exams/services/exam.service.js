@@ -1,4 +1,4 @@
-import examRepository from "./exam.repository.js";
+import examRepository from "../repositories/exam.repository.js";
 
 const createExam = async (examData) => {
   return await examRepository.createExam(examData);

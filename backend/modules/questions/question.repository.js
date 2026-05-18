@@ -1,7 +1,6 @@
 import Question from "./question.model.js";
 import QuestionOption from "./question.option.model.js";
 import ApiError from "../../utils/ApiError.js";
-import { Op } from "sequelize";
 import sequelize from "../../config/db.js";
 
 const createQuestion = async (questionData) => {
@@ -18,11 +17,11 @@ const createQuestion = async (questionData) => {
     // Create options if provided
     if (options && Array.isArray(options) && options.length > 0) {
       const questionOptions = options.map((option, index) => ({
-        questionId: question.id,
-        optionText: option.text,
-        optionImage: option.optionImage || null,
+        question_id: question.id,
+        option_text: option.text,
+        image_url: option.image_url || null,
         isCorrect: option.isCorrect || false,
-        displayOrder: index + 1,
+        order_index: index + 1,
       }));
 
       await QuestionOption.bulkCreate(questionOptions, { transaction });
@@ -75,18 +74,18 @@ const updateQuestion = async (questionId, questionData) => {
     if (options && Array.isArray(options)) {
       // Delete existing options
       await QuestionOption.destroy({
-        where: { questionId },
+        where: { question_id: questionId },
         transaction,
       });
 
       // Create new options if array is not empty
       if (options.length > 0) {
         const questionOptions = options.map((option, index) => ({
-          questionId: question.id,
-          optionText: option.text,
-          optionImage: option.optionImage || null,
+          question_id: question.id,
+          option_text: option.text,
+          image_url: option.image_url || null,
           isCorrect: option.isCorrect || false,
-          displayOrder: index + 1,
+          order_index: index + 1,
         }));
 
         await QuestionOption.bulkCreate(questionOptions, { transaction });
@@ -136,45 +135,13 @@ const getQuestionById = async (questionId) => {
   return question;
 };
 
-const getQuestionsByTopicId = async (topicId, filters = {}) => {
-  const { page = 1, limit = 10, difficultyLevel, type } = filters;
+const getQuestionsByExamId = async (examId, filters = {}) => {
+  const { page = 1, limit = 10, search, difficultyLevel, type } = filters;
   const offset = (page - 1) * limit;
 
   const where = {
-    topicId,
+    exam_id: examId,
   };
-
-  if (difficultyLevel) {
-    where.difficultyLevel = difficultyLevel;
-  }
-
-  if (type) {
-    where.type = type;
-  }
-
-  const result = await Question.findAndCountAll({
-    where,
-    limit,
-    offset,
-    order: [["createdAt", "DESC"]],
-    include: "options",
-  });
-
-  return result;
-};
-
-const getAllQuestions = async (filters = {}) => {
-  const {
-    page = 1,
-    limit = 10,
-    search,
-    difficultyLevel,
-    topicId,
-    type,
-  } = filters;
-  const offset = (page - 1) * limit;
-
-  const where = {};
 
   if (search) {
     where.title = {
@@ -186,10 +153,6 @@ const getAllQuestions = async (filters = {}) => {
     where.difficultyLevel = difficultyLevel;
   }
 
-  if (topicId) {
-    where.topicId = topicId;
-  }
-
   if (type) {
     where.type = type;
   }
@@ -198,64 +161,11 @@ const getAllQuestions = async (filters = {}) => {
     where,
     limit,
     offset,
-    order: [["createdAt", "DESC"]],
+    order: [["order_index", "ASC"]],
     include: "options",
   });
 
   return result;
-};
-
-const bulkCreateQuestions = async (questionsData) => {
-  const transaction = await sequelize.transaction();
-  const results = {
-    created: 0,
-    failed: 0,
-    errors: [],
-  };
-
-  try {
-    for (let i = 0; i < questionsData.length; i++) {
-      try {
-        const { options, ...questionInfo } = questionsData[i];
-
-        // Create question in transaction
-        const question = new Question(questionInfo);
-        await question.save({ transaction });
-
-        // Create options if provided
-        if (options && Array.isArray(options) && options.length > 0) {
-          const questionOptions = options.map((option, index) => ({
-            questionId: question.id,
-            optionText: option.text,
-            optionImage: option.optionImage || null,
-            isCorrect: option.isCorrect || false,
-            displayOrder: index + 1,
-          }));
-
-          await QuestionOption.bulkCreate(questionOptions, { transaction });
-        }
-
-        results.created++;
-      } catch (error) {
-        results.failed++;
-        results.errors.push({
-          index: i,
-          error: error.message || "Error creating question",
-        });
-      }
-    }
-
-    // Commit transaction after all operations
-    await transaction.commit();
-    return results;
-  } catch (error) {
-    // Only rollback if transaction is not finished
-    if (!transaction.finished) {
-      await transaction.rollback();
-    }
-
-    throw new ApiError(500, error.message || "Error creating bulk questions");
-  }
 };
 
 export default {
@@ -263,7 +173,5 @@ export default {
   updateQuestion,
   deleteQuestion,
   getQuestionById,
-  getQuestionsByTopicId,
-  getAllQuestions,
-  bulkCreateQuestions,
+  getQuestionsByExamId,
 };

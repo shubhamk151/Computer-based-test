@@ -26,6 +26,11 @@ export default function ExamFormModal({
       passingMarks: "",
       status: "draft",
       isActive: true,
+      allowedAttempts: 1,
+      totalQuestions: 0,
+      categoryId: "",
+      startTime: "",
+      endTime: "",
     },
   });
 
@@ -42,6 +47,21 @@ export default function ExamFormModal({
       setValue(
         "isActive",
         initialData.isActive !== undefined ? initialData.isActive : true,
+      );
+      setValue("allowedAttempts", initialData.allowedAttempts || 1);
+      setValue("totalQuestions", initialData.totalQuestions || 0);
+      setValue("categoryId", initialData.categoryId || "");
+      setValue(
+        "startTime",
+        initialData.startTime
+          ? new Date(initialData.startTime).toISOString().slice(0, 16)
+          : "",
+      );
+      setValue(
+        "endTime",
+        initialData.endTime
+          ? new Date(initialData.endTime).toISOString().slice(0, 16)
+          : "",
       );
     } else if (isOpen) {
       reset();
@@ -190,6 +210,76 @@ export default function ExamFormModal({
                 {errors.passingMarks.message}
               </p>
             )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Allowed Attempts
+              </label>
+              <input
+                type="number"
+                {...register("allowedAttempts")}
+                disabled={isMutating}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-600 disabled:opacity-50"
+                placeholder="1"
+                min="1"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Total Questions
+              </label>
+              <input
+                type="number"
+                {...register("totalQuestions")}
+                disabled={isMutating}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-600 disabled:opacity-50"
+                placeholder="0"
+                min="0"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Category ID
+            </label>
+            <input
+              type="number"
+              {...register("categoryId")}
+              disabled={isMutating}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-600 disabled:opacity-50"
+              placeholder="Category ID (optional)"
+              min="1"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Start Time
+              </label>
+              <input
+                type="datetime-local"
+                {...register("startTime")}
+                disabled={isMutating}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-600 disabled:opacity-50"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                End Time
+              </label>
+              <input
+                type="datetime-local"
+                {...register("endTime")}
+                disabled={isMutating}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-600 disabled:opacity-50"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

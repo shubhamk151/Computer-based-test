@@ -1,5 +1,5 @@
 import { DataTypes } from "sequelize";
-import sequelize from "../../config/db.js";
+import sequelize from "../../../config/db.js";
 
 const ExamQuestion = sequelize.define(
   "ExamQuestion",
@@ -12,6 +12,7 @@ const ExamQuestion = sequelize.define(
     examId: {
       type: DataTypes.INTEGER,
       allowNull: false,
+      field: "exam_id",
       references: {
         model: "exams",
         key: "id",
@@ -20,6 +21,7 @@ const ExamQuestion = sequelize.define(
     questionId: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: false,
+      field: "question_id",
       references: {
         model: "questions",
         key: "id",
@@ -28,6 +30,7 @@ const ExamQuestion = sequelize.define(
     displayOrder: {
       type: DataTypes.INTEGER,
       defaultValue: 0,
+      field: "display_order",
     },
   },
   {

@@ -57,4 +57,28 @@ const getProfile = async (userId) => {
   return user;
 };
 
-export default { register, login, getProfile };
+// Get all users with filters
+const getAllUsers = async (filters) => {
+  const { page = 1, limit = 10, role = "", search = "" } = filters;
+  const offset = (page - 1) * limit;
+
+  return await UserRepository.getAllUsers({
+    offset,
+    limit,
+    role,
+    search,
+  });
+};
+
+// Delete a user
+const deleteUser = async (userId) => {
+  const user = await UserRepository.findUserById(userId);
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  return await UserRepository.deleteUser(userId);
+};
+
+export default { register, login, getProfile, getAllUsers, deleteUser };

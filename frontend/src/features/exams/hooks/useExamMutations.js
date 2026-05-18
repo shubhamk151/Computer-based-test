@@ -1,5 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createExam, updateExam, deleteExam } from "../api/examApi";
+import {
+  createExam,
+  updateExam,
+  deleteExam,
+  updateExamQuestion,
+  deleteExamQuestion,
+  createExamQuestion,
+} from "../api/examApi";
 
 // Create exam with optimistic update
 export const useCreateExam = () => {
@@ -144,6 +151,121 @@ export const useDeleteExam = () => {
         queryClient.setQueryData(["exams"], context.previousData);
       }
       console.error("Error deleting exam:", err);
+    },
+  });
+};
+
+// Update question within exam
+export const useUpdateExamQuestion = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ examId, questionId, data }) =>
+      updateExamQuestion(examId, questionId, data),
+    onMutate: async (variables) => {
+      const { examId, questionId } = variables;
+
+      // Cancel ongoing queries
+      await queryClient.cancelQueries({ queryKey: ["exam", examId] });
+
+      // Get previous data
+      const previousData = queryClient.getQueryData(["exam", examId]);
+
+      return { previousData };
+    },
+    onSuccess: (data, variables) => {
+      // Refetch the exam to get updated questions
+      queryClient.invalidateQueries({ queryKey: ["exam", variables.examId] });
+    },
+    onError: (err, variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          ["exam", variables.examId],
+          context.previousData,
+        );
+      }
+      console.error("Error updating question:", err);
+      console.error("Error response:", err.response?.data);
+      console.error("Request data was:", variables.data);
+    },
+  });
+};
+
+// Delete question from exam
+export const useDeleteExamQuestion = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ examId, questionId }) =>
+      deleteExamQuestion(examId, questionId),
+    onMutate: async (variables) => {
+      const { examId, questionId } = variables;
+
+      // Cancel ongoing queries
+      await queryClient.cancelQueries({ queryKey: ["exam", examId] });
+
+      // Get previous data
+      const previousData = queryClient.getQueryData(["exam", examId]);
+
+      // Optimistically remove the question from the exam
+      queryClient.setQueryData(["exam", examId], (old) => {
+        if (!old?.exam?.questions) return old;
+        return {
+          ...old,
+          exam: {
+            ...old.exam,
+            questions: old.exam.questions.filter((q) => q.id !== questionId),
+          },
+        };
+      });
+
+      return { previousData };
+    },
+    onSuccess: (data, variables) => {
+      // Refetch the exam to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ["exam", variables.examId] });
+    },
+    onError: (err, variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          ["exam", variables.examId],
+          context.previousData,
+        );
+      }
+      console.error("Error deleting question:", err);
+    },
+  });
+};
+
+// Create question in exam
+export const useCreateExamQuestion = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ examId, data }) => createExamQuestion(examId, data),
+    onMutate: async (variables) => {
+      const { examId } = variables;
+
+      // Cancel ongoing queries
+      await queryClient.cancelQueries({ queryKey: ["exam", examId] });
+
+      // Get previous data
+      const previousData = queryClient.getQueryData(["exam", examId]);
+
+      return { previousData };
+    },
+    onSuccess: (data, variables) => {
+      // Refetch the exam to get updated questions
+      queryClient.invalidateQueries({ queryKey: ["exam", variables.examId] });
+    },
+    onError: (err, variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          ["exam", variables.examId],
+          context.previousData,
+        );
+      }
+      console.error("Error creating question:", err);
     },
   });
 };

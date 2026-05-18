@@ -10,14 +10,6 @@ const Question = sequelize.define(
       autoIncrement: true,
       primaryKey: true,
     },
-    title: {
-      type: DataTypes.TEXT,
-      allowNull: false,
-    },
-    topicId: {
-      type: DataTypes.BIGINT.UNSIGNED,
-      allowNull: false,
-    },
     exam_id: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: true,
@@ -25,6 +17,10 @@ const Question = sequelize.define(
         model: "exams",
         key: "id",
       },
+    },
+    title: {
+      type: DataTypes.TEXT,
+      allowNull: false,
     },
     type: {
       type: DataTypes.ENUM("single_correct", "multiple_correct", "true_false"),
@@ -45,6 +41,14 @@ const Question = sequelize.define(
     explanation: {
       type: DataTypes.TEXT,
     },
+    image_url: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    order_index: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
   },
   {
     tableName: "questions",
@@ -53,12 +57,5 @@ const Question = sequelize.define(
     underscored: true,
   },
 );
-
-// Set up association with QuestionOption
-Question.hasMany(QuestionOption, {
-  foreignKey: "questionId",
-  as: "options",
-  onDelete: "CASCADE",
-});
 
 export default Question;

@@ -9,7 +9,7 @@ const QuestionOption = sequelize.define(
       autoIncrement: true,
       primaryKey: true,
     },
-    questionId: {
+    question_id: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: false,
       references: {
@@ -17,30 +17,29 @@ const QuestionOption = sequelize.define(
         key: "id",
       },
     },
-    optionText: {
+    option_text: {
       type: DataTypes.TEXT,
       allowNull: false,
     },
-    optionImage: {
-      type: DataTypes.STRING,
+    image_url: {
+      type: DataTypes.STRING(255),
       allowNull: true,
-      comment: "URL to option image if applicable",
     },
     isCorrect: {
       type: DataTypes.BOOLEAN,
+      field: "is_correct",
       defaultValue: false,
     },
-    displayOrder: {
+    order_index: {
       type: DataTypes.INTEGER,
-      allowNull: false,
       defaultValue: 0,
     },
   },
   {
     tableName: "question_options",
-    timestamps: true,
+    timestamps: false,
     paranoid: true,
-    underscored: true,
+    deletedAt: "deleted_at",
   },
 );
 

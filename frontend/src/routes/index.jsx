@@ -3,7 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import LoginPage from "../features/auth/pages/LoginPage";
 import SignupPage from "../features/auth/pages/SignupPage";
 import AdminDashboard from "../features/dashboard/pages/AdminDashboard";
-import AdminUsersPage from "../features/dashboard/pages/Users";
+import AdminUsersPage from "../features/users/pages/AdminUsersPage";
 import AdminExamsPage from "../features/exams/pages/AdminExamsPage";
 import ExamDetailPage from "../features/exams/pages/ExamDetailPage";
 import QuestionsPage from "../features/questions/pages/QuestionsPage";

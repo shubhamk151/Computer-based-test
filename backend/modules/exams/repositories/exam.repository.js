@@ -1,5 +1,6 @@
-import Exam from "./exam.model.js";
-import ApiError from "../../utils/ApiError.js";
+import { Exam } from "../models/index.js";
+import ApiError from "../../../utils/ApiError.js";
+import { Op } from "sequelize";
 
 const createExam = async (examData) => {
   const exam = new Exam(examData);
@@ -26,24 +27,31 @@ const deleteExam = async (examId) => {
 
 const getExamById = async (examId) => {
   const exam = await Exam.findByPk(examId, {
-    include: {
-      association: "questions",
-      through: { attributes: [] }, // Exclude junction table attributes
-      attributes: [
-        "id",
-        "title",
-        "type",
-        "marks",
-        "negativeMarks",
-        "difficultyLevel",
-      ],
-      include: [
-        {
-          association: "options",
-          attributes: ["id", "optionText", "optionImage", "isCorrect", "displayOrder"],
-        },
-      ],
-    },
+    include: [
+      {
+        association: "questions",
+        attributes: [
+          "id",
+          "title",
+          "type",
+          "marks",
+          "negativeMarks",
+          "difficultyLevel",
+        ],
+        include: [
+          {
+            association: "options",
+            attributes: [
+              "id",
+              "option_text",
+              "image_url",
+              "isCorrect",
+              "order_index",
+            ],
+          },
+        ],
+      },
+    ],
   });
   if (!exam) {
     throw new ApiError(404, "Exam not found");
@@ -51,17 +59,15 @@ const getExamById = async (examId) => {
   return exam;
 };
 
-import { Op } from "sequelize";
 const getAllExams = async (filters) => {
   const { page, limit, search, status, sortBy, sortOrder } = filters;
 
   const offset = (page - 1) * limit;
 
   const where = {
-    isDeleted: false, // Exclude soft-deleted exams
+    isDeleted: false,
   };
 
-  // SEARCH
   if (search) {
     where[Op.and] = [
       {
@@ -81,7 +87,6 @@ const getAllExams = async (filters) => {
     ];
   }
 
-  // FILTER by status
   if (status) {
     where.status = status;
   }
@@ -91,24 +96,6 @@ const getAllExams = async (filters) => {
     limit,
     offset,
     order: [[sortBy, sortOrder]],
-    include: {
-      association: "questions",
-      through: { attributes: [] }, // Exclude junction table attributes
-      attributes: [
-        "id",
-        "title",
-        "type",
-        "marks",
-        "negativeMarks",
-        "difficultyLevel",
-      ],
-      include: [
-        {
-          association: "options",
-          attributes: ["id", "optionText", "optionImage", "isCorrect", "displayOrder"],
-        },
-      ],
-    },
   });
 
   return result;
@@ -120,10 +107,7 @@ const addQuestionToExam = async (examId, questionIds) => {
     throw new ApiError(404, "Exam not found");
   }
 
-  // Add questions to exam (many-to-many)
   await exam.addQuestions(questionIds);
-
-  // Fetch and return updated exam with questions
   return await getExamById(examId);
 };
 
@@ -133,10 +117,7 @@ const removeQuestionFromExam = async (examId, questionId) => {
     throw new ApiError(404, "Exam not found");
   }
 
-  // Remove question from exam
   await exam.removeQuestion(questionId);
-
-  // Fetch and return updated exam with questions
   return await getExamById(examId);
 };
 
@@ -146,10 +127,7 @@ const setExamQuestions = async (examId, questionIds) => {
     throw new ApiError(404, "Exam not found");
   }
 
-  // Replace all questions (remove old, add new)
   await exam.setQuestions(questionIds);
-
-  // Fetch and return updated exam with questions
   return await getExamById(examId);
 };
 

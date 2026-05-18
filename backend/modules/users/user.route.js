@@ -18,4 +18,19 @@ router.get(
   userController.getProfile,
 );
 
+// Admin endpoints
+router.get(
+  "/",
+  protect,
+  authorizeRoles("super admin", "admin"),
+  userController.getAllUsers,
+);
+
+router.delete(
+  "/:id",
+  protect,
+  authorizeRoles("super admin", "admin"),
+  userController.deleteUser,
+);
+
 export default router;

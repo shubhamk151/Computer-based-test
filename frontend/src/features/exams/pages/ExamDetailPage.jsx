@@ -1,27 +1,63 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
-  ArrowLeft,
-  Clock,
-  BookOpen,
-  Target,
-  CheckCircle,
-  Edit,
-  Trash2,
-} from "lucide-react";
-import { useDeleteExam, useGetExamById, useUpdateExam } from "../hooks";
+  useDeleteExam,
+  useGetExamById,
+  useUpdateExam,
+  useUpdateExamQuestion,
+  useDeleteExamQuestion,
+  useGetEnrollmentsByExamId,
+  useUnenrollUser,
+  useCreateExamQuestion,
+} from "../hooks";
+import { useAuthStore } from "../../../store/authStore";
 import ExamFormModal from "../components/ExamFormModal";
 import DeleteConfirmationModal from "../components/DeleteConfirmationModal";
+import QuestionFormModal from "../components/QuestionFormModal";
+import ExamHeader from "../components/ExamHeader";
+import ExamInfo from "../components/ExamInfo";
+import ExamStats from "../components/ExamStats";
+import TabsNavigation from "../components/TabsNavigation";
+import QuestionsTab from "../components/QuestionsTab";
+import EnrollmentsTab from "../components/EnrollmentsTab";
+import UnenrollConfirmationModal from "../components/UnenrollConfirmationModal";
+import QuestionDeleteConfirmationModal from "../components/QuestionDeleteConfirmationModal";
 
 export default function ExamDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const examId = parseInt(id);
-  const { data, isLoading, error } = useGetExamById(parseInt(id));
-  const updateMutation = useUpdateExam();
-  const deleteMutation = useDeleteExam();
+  const { user } = useAuthStore();
+
+  // State declarations first
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [editingQuestionId, setEditingQuestionId] = useState(null);
+  const [deleteQuestionId, setDeleteQuestionId] = useState(null);
+  const [isQuestionFormOpen, setIsQuestionFormOpen] = useState(false);
+  const [questionFormMode, setQuestionFormMode] = useState("create"); // 'create' or 'edit'
+  const [isDeleteQuestionConfirmOpen, setIsDeleteQuestionConfirmOpen] =
+    useState(false);
+  const [unenrollConfirmUserId, setUnenrollConfirmUserId] = useState(null);
+  const [activeTab, setActiveTab] = useState("questions");
+
+  // Then hooks
+  const { data, isLoading, error } = useGetExamById(parseInt(id));
+  const { data: enrollmentsData, isLoading: enrollmentsLoading } =
+    useGetEnrollmentsByExamId(
+      examId,
+      1,
+      10,
+      activeTab === "enrollments" &&
+        !!(user && (user.role === "admin" || user.role === "super admin")),
+    );
+  const updateMutation = useUpdateExam();
+  const deleteMutation = useDeleteExam();
+  const createQuestionMutation = useCreateExamQuestion();
+  const updateQuestionMutation = useUpdateExamQuestion();
+  const deleteQuestionMutation = useDeleteExamQuestion();
+  const unenrollMutation = useUnenrollUser();
 
   if (isLoading) {
     return (
@@ -50,6 +86,17 @@ export default function ExamDetailPage() {
         duration: parseInt(formData.duration, 10),
         totalMarks: parseFloat(formData.totalMarks),
         passingMarks: parseFloat(formData.passingMarks),
+        allowedAttempts: parseInt(formData.allowedAttempts, 10),
+        totalQuestions: parseInt(formData.totalQuestions, 10),
+        categoryId: formData.categoryId
+          ? parseInt(formData.categoryId, 10)
+          : null,
+        startTime: formData.startTime
+          ? new Date(formData.startTime).toISOString()
+          : null,
+        endTime: formData.endTime
+          ? new Date(formData.endTime).toISOString()
+          : null,
       },
     });
     setIsEditOpen(false);
@@ -59,6 +106,64 @@ export default function ExamDetailPage() {
     await deleteMutation.mutateAsync(examId);
     setIsDeleteOpen(false);
     navigate("/admin/exams");
+  };
+
+  const handleOpenCreateQuestionForm = () => {
+    setQuestionFormMode("create");
+    setEditingQuestionId(null);
+    setIsQuestionFormOpen(true);
+  };
+
+  const handleOpenEditQuestionForm = (question) => {
+    setQuestionFormMode("edit");
+    setEditingQuestionId(question.id);
+    setIsQuestionFormOpen(true);
+  };
+
+  const handleQuestionFormSubmit = async (formData) => {
+    try {
+      if (questionFormMode === "create") {
+        await createQuestionMutation.mutateAsync({
+          examId,
+          data: formData,
+        });
+        toast.success("Question created successfully!");
+      } else {
+        await updateQuestionMutation.mutateAsync({
+          examId,
+          questionId: editingQuestionId,
+          data: formData,
+        });
+        toast.success("Question updated successfully!");
+      }
+      setIsQuestionFormOpen(false);
+      setEditingQuestionId(null);
+      setQuestionFormMode("create");
+    } catch (error) {
+      const errorMsg =
+        error.response?.data?.message ||
+        error.message ||
+        `Failed to ${questionFormMode} question`;
+      toast.error(errorMsg);
+    }
+  };
+
+  const handleDeleteQuestion = async () => {
+    await deleteQuestionMutation.mutateAsync({
+      examId,
+      questionId: deleteQuestionId,
+    });
+    setIsDeleteQuestionConfirmOpen(false);
+    setDeleteQuestionId(null);
+    toast.success("Question deleted successfully!");
+  };
+
+  const handleUnenrollUser = async (userId) => {
+    await unenrollMutation.mutateAsync({
+      examId,
+      userId,
+    });
+    setUnenrollConfirmUserId(null);
   };
 
   if (!exam) {
@@ -96,139 +201,62 @@ export default function ExamDetailPage() {
   };
 
   return (
-    <div className="min-h-screen  from-slate-50 to-slate-100md:p-8">
-      {/* Header with back button */}
-      <div className=" flex items-center justify-between p-2">
-        <button
-          onClick={() => navigate("/admin/exams")}
-          className="flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors mb-6"
-        >
-          <ArrowLeft size={20} />
-          <span>Back to Exams</span>
-        </button>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 md:p-8">
+      {/* Header */}
+      <ExamHeader
+        exam={exam}
+        onEdit={() => setIsEditOpen(true)}
+        onDelete={() => setIsDeleteOpen(true)}
+        onBack={() => navigate("/admin/exams")}
+      />
 
       {/* Main Content */}
       <div className="max-w-5xl mx-auto">
-        {/* Exam Title and Status */}
-        <div className="bg-white rounded-lg shadow-lg p-2 md:p-8 mb-6">
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
-            <div className="flex-1">
-              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-                {exam.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-                <span className="px-3 py-1 rounded bg-gray-100 text-gray-700 font-medium">
-                  Exam ID: {exam.id}
-                </span>
-                <p className="text-lg">{exam.subject}</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <span
-                className={`px-4 py-2 rounded-full font-semibold capitalize ${getStatusColor(
-                  exam.status,
-                )}`}
-              >
-                {getStatusIcon(exam.status)}
-              </span>
-              {exam.isActive && (
-                <span className="px-4 py-2 rounded-full font-semibold bg-blue-100 text-blue-800">
-                  Active
-                </span>
-              )}
-            </div>
-          </div>
-
-          {exam.description && (
-            <p className="text-gray-700 text-base leading-relaxed">
-              {exam.description}
-            </p>
-          )}
-        </div>
+        {/* Exam Info */}
+        <ExamInfo
+          exam={exam}
+          getStatusColor={getStatusColor}
+          getStatusIcon={getStatusIcon}
+        />
 
         {/* Exam Statistics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {/* Duration */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Clock className="text-blue-600" size={24} />
-              <span className="text-gray-600 font-medium">Duration</span>
-            </div>
-            <p className="text-3xl font-bold text-gray-900">
-              {exam.duration || 0}
-            </p>
-            <p className="text-sm text-gray-500 mt-1">minutes</p>
-          </div>
+        <ExamStats exam={exam} />
 
-          {/* Total Marks */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <BookOpen className="text-green-600" size={24} />
-              <span className="text-gray-600 font-medium">Total Marks</span>
-            </div>
-            <p className="text-3xl font-bold text-gray-900">
-              {exam.totalMarks || 0}
-            </p>
-          </div>
+        {/* Tabs */}
+        <TabsNavigation
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          isAdmin={
+            user && (user.role === "admin" || user.role === "super admin")
+          }
+        >
+          {/* Questions Tab */}
+          {activeTab === "questions" && (
+            <QuestionsTab
+              exam={exam}
+              onAddQuestion={handleOpenCreateQuestionForm}
+              onEditQuestion={handleOpenEditQuestionForm}
+              onDeleteQuestion={(questionId) => {
+                setDeleteQuestionId(questionId);
+                setIsDeleteQuestionConfirmOpen(true);
+              }}
+            />
+          )}
 
-          {/* Passing Marks */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Target className="text-purple-600" size={24} />
-              <span className="text-gray-600 font-medium">Passing Marks</span>
-            </div>
-            <p className="text-3xl font-bold text-gray-900">
-              {exam.passingMarks || 0}
-            </p>
-          </div>
-
-          {/* Questions Count */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <CheckCircle className="text-orange-600" size={24} />
-              <span className="text-gray-600 font-medium">Questions</span>
-            </div>
-            <p className="text-3xl font-bold text-gray-900">
-              {exam.questionCount || 0}
-            </p>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Actions</h2>
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => setIsEditOpen(true)}
-              className="flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-            >
-              <Edit size={18} />
-              Edit Exam
-            </button>
-            <button
-              onClick={() => setIsDeleteOpen(true)}
-              className="flex items-center gap-2 px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
-            >
-              <Trash2 size={18} />
-              Delete Exam
-            </button>
-            <button
-              onClick={() => navigate(`/admin/exams/${exam.id}/questions`)}
-              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-            >
-              Manage Questions
-            </button>
-            <button
-              onClick={() => navigate(`/admin/exams/${exam.id}/preview`)}
-              className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium"
-            >
-              Preview
-            </button>
-          </div>
-        </div>
+          {/* Enrollments Tab */}
+          {activeTab === "enrollments" &&
+            user &&
+            (user.role === "admin" || user.role === "super admin") && (
+              <EnrollmentsTab
+                enrollmentsData={enrollmentsData}
+                enrollmentsLoading={enrollmentsLoading}
+                onUnenroll={(userId) => setUnenrollConfirmUserId(userId)}
+              />
+            )}
+        </TabsNavigation>
       </div>
 
+      {/* Modals */}
       <ExamFormModal
         isOpen={isEditOpen}
         onClose={() => setIsEditOpen(false)}
@@ -244,6 +272,42 @@ export default function ExamDetailPage() {
         onConfirm={handleDeleteConfirm}
         examTitle={exam.title}
         isDeleting={deleteMutation.isPending}
+      />
+
+      <UnenrollConfirmationModal
+        isOpen={unenrollConfirmUserId !== null}
+        onClose={() => setUnenrollConfirmUserId(null)}
+        onConfirm={() => handleUnenrollUser(unenrollConfirmUserId)}
+        isLoading={unenrollMutation.isPending}
+      />
+
+      <QuestionDeleteConfirmationModal
+        isOpen={isDeleteQuestionConfirmOpen}
+        onClose={() => {
+          setIsDeleteQuestionConfirmOpen(false);
+          setDeleteQuestionId(null);
+        }}
+        onConfirm={handleDeleteQuestion}
+        isLoading={deleteQuestionMutation.isPending}
+      />
+
+      <QuestionFormModal
+        isOpen={isQuestionFormOpen}
+        onClose={() => {
+          setIsQuestionFormOpen(false);
+          setEditingQuestionId(null);
+          setQuestionFormMode("create");
+        }}
+        onSubmit={handleQuestionFormSubmit}
+        isLoading={
+          createQuestionMutation.isPending || updateQuestionMutation.isPending
+        }
+        mode={questionFormMode}
+        initialData={
+          questionFormMode === "edit"
+            ? exam.questions?.find((q) => q.id === editingQuestionId)
+            : null
+        }
       />
     </div>
   );

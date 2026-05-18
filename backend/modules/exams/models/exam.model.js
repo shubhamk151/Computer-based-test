@@ -1,7 +1,7 @@
 import { DataTypes } from "sequelize";
-import sequelize from "../../config/db.js";
+import sequelize from "../../../config/db.js";
 import ExamQuestion from "./exam.question.model.js";
-import Question from "../questions/question.model.js";
+import Question from "../../questions/question.model.js";
 
 const Exam = sequelize.define(
   "Exam",
@@ -10,6 +10,10 @@ const Exam = sequelize.define(
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
+    },
+    categoryId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
     },
     title: {
       type: DataTypes.STRING,
@@ -52,14 +56,26 @@ const Exam = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
-    total_questions: {
+    totalQuestions: {
       type: DataTypes.INTEGER,
       defaultValue: 0,
     },
-    allowed_attempts: {
+    allowedAttempts: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 1,
+    },
+    createdBy: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    startTime: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    endTime: {
+      type: DataTypes.DATE,
+      allowNull: true,
     },
   },
   {
@@ -68,13 +84,5 @@ const Exam = sequelize.define(
     underscored: true,
   },
 );
-
-// Set up many-to-many association with Question
-Exam.belongsToMany(Question, {
-  through: ExamQuestion,
-  foreignKey: "examId",
-  otherKey: "questionId",
-  as: "questions",
-});
 
 export default Exam;

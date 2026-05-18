@@ -2,7 +2,6 @@ import Joi from "joi";
 
 export const createQuestionValidation = Joi.object({
   title: Joi.string().min(5).max(2000).required(),
-  topicId: Joi.number().integer().required(),
   type: Joi.string()
     .valid("single_correct", "multiple_correct", "true_false")
     .default("single_correct"),
@@ -11,13 +10,13 @@ export const createQuestionValidation = Joi.object({
     .default("medium"),
   marks: Joi.number().min(0).default(1),
   negativeMarks: Joi.number().min(0).default(0),
-  explanation: Joi.string().max(5000).optional(),
+  explanation: Joi.string().max(5000).allow(null, "").optional(),
   options: Joi.array()
     .items(
       Joi.object({
         text: Joi.string().min(1).max(1000).required(),
-        isCorrect: Joi.boolean().default(false),
-        optionImage: Joi.string().optional(),
+        isCorrect: Joi.boolean().optional(),
+        image_url: Joi.string().allow(null, "").optional(),
       }),
     )
     .min(2)
@@ -33,16 +32,16 @@ export const updateQuestionValidation = Joi.object({
   difficultyLevel: Joi.string().valid("easy", "medium", "hard").optional(),
   marks: Joi.number().min(0).optional(),
   negativeMarks: Joi.number().min(0).optional(),
-  explanation: Joi.string().max(5000).optional(),
+  explanation: Joi.string().max(5000).allow(null, "").optional(),
   options: Joi.array()
     .items(
       Joi.object({
         text: Joi.string().min(1).max(1000).required(),
-        isCorrect: Joi.boolean().default(false),
-        optionImage: Joi.string().optional(),
+        isCorrect: Joi.boolean().optional(),
+        image_url: Joi.string().allow(null, "").optional(),
       }),
     )
-    .min(2)
+    .min(1)
     .optional(),
 });
 

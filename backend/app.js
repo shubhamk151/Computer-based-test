@@ -7,8 +7,7 @@ import cookieParser from "cookie-parser";
 import errorMiddleware from "./middlewares/error.middleware.js";
 
 import studentRoutes from "./modules/users/user.route.js";
-import examRoutes from "./modules/exams/exam.route.js";
-import questionRoutes from "./modules/questions/question.route.js";
+import { examRouter as examRoutes } from "./modules/exams/index.js";
 
 const app = express();
 app.use(cookieParser(process.env.COOKIE_SECRET || "default_secret"));
@@ -21,12 +20,11 @@ app.use(
   }),
 );
 app.use(helmet());
-app.use(bodyParser.json({ limit: "50mb" }));
+app.use(bodyParser.json());
 
 // routes
 app.use("/api/v1/users", studentRoutes);
 app.use("/api/v1/exams", examRoutes);
-app.use("/api/v1/questions", questionRoutes);
 app.get("/", (req, res) => {
   res.json({ message: "Hello from the server!" });
 });

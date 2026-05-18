@@ -42,6 +42,34 @@ export const logout = asyncHandler(async (req, res) => {
   });
 });
 
+export const getAllUsers = asyncHandler(async (req, res) => {
+  const { page = 1, limit = 10, role = "", search = "" } = req.query;
+  const result = await studentService.getAllUsers({
+    page: parseInt(page),
+    limit: parseInt(limit),
+    role,
+    search,
+  });
+  res.status(200).json({
+    success: true,
+    users: result.rows,
+    meta: {
+      total: result.count,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      totalPages: Math.ceil(result.count / parseInt(limit)),
+    },
+  });
+});
+
+export const deleteUser = asyncHandler(async (req, res) => {
+  await studentService.deleteUser(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: "User deleted successfully",
+  });
+});
+
 export const getProfile = asyncHandler(async (req, res) => {
   const user = await studentService.getProfile(req.user.id);
   res.status(200).json({
