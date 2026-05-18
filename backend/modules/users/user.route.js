@@ -10,6 +10,7 @@ const router = express.Router();
 
 router.post("/register", validate(registerSchema), userController.register);
 router.post("/login", validate(loginSchema), userController.login);
+router.post("/logout", userController.logout);
 router.get(
   "/profile",
   protect,

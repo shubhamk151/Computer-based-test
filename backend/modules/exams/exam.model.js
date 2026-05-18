@@ -52,6 +52,15 @@ const Exam = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    total_questions: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
+    allowed_attempts: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+    },
   },
   {
     tableName: "exams",
@@ -66,13 +75,6 @@ Exam.belongsToMany(Question, {
   foreignKey: "examId",
   otherKey: "questionId",
   as: "questions",
-});
-
-Question.belongsToMany(Exam, {
-  through: ExamQuestion,
-  foreignKey: "questionId",
-  otherKey: "examId",
-  as: "exams",
 });
 
 export default Exam;

@@ -18,6 +18,14 @@ const Question = sequelize.define(
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: false,
     },
+    exam_id: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      allowNull: true,
+      references: {
+        model: "exams",
+        key: "id",
+      },
+    },
     type: {
       type: DataTypes.ENUM("single_correct", "multiple_correct", "true_false"),
       defaultValue: "single_correct",
@@ -36,18 +44,6 @@ const Question = sequelize.define(
     },
     explanation: {
       type: DataTypes.TEXT,
-    },
-    status: {
-      type: DataTypes.ENUM("draft", "published", "archived"),
-      defaultValue: "draft",
-    },
-    isActive: {
-      type: DataTypes.BOOLEAN,
-      defaultValue: true,
-    },
-    createdBy: {
-      type: DataTypes.BIGINT.UNSIGNED,
-      allowNull: false,
     },
   },
   {

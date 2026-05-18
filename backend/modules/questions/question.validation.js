@@ -12,9 +12,6 @@ export const createQuestionValidation = Joi.object({
   marks: Joi.number().min(0).default(1),
   negativeMarks: Joi.number().min(0).default(0),
   explanation: Joi.string().max(5000).optional(),
-  status: Joi.string().valid("draft", "published", "archived").default("draft"),
-  isActive: Joi.boolean().default(true),
-  createdBy: Joi.number().integer().required(),
   options: Joi.array()
     .items(
       Joi.object({
@@ -37,8 +34,6 @@ export const updateQuestionValidation = Joi.object({
   marks: Joi.number().min(0).optional(),
   negativeMarks: Joi.number().min(0).optional(),
   explanation: Joi.string().max(5000).optional(),
-  status: Joi.string().valid("draft", "published", "archived").optional(),
-  isActive: Joi.boolean().optional(),
   options: Joi.array()
     .items(
       Joi.object({
@@ -66,7 +61,6 @@ export const getAllQuestionsValidation = Joi.object({
   difficultyLevel: Joi.string().valid("easy", "medium", "hard"),
   topicId: Joi.number().integer(),
   type: Joi.string().valid("single_correct", "multiple_correct", "true_false"),
-  status: Joi.string().valid("draft", "published", "archived"),
 });
 
 export const bulkCreateQuestionsValidation = Joi.object({

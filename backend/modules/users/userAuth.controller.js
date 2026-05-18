@@ -34,6 +34,14 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
+export const logout = asyncHandler(async (req, res) => {
+  res.clearCookie("auth_token", getCookieOptions());
+  res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+});
+
 export const getProfile = asyncHandler(async (req, res) => {
   const user = await studentService.getProfile(req.user.id);
   res.status(200).json({

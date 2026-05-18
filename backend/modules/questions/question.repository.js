@@ -137,7 +137,7 @@ const getQuestionById = async (questionId) => {
 };
 
 const getQuestionsByTopicId = async (topicId, filters = {}) => {
-  const { page = 1, limit = 10, difficultyLevel, type, status } = filters;
+  const { page = 1, limit = 10, difficultyLevel, type } = filters;
   const offset = (page - 1) * limit;
 
   const where = {
@@ -150,10 +150,6 @@ const getQuestionsByTopicId = async (topicId, filters = {}) => {
 
   if (type) {
     where.type = type;
-  }
-
-  if (status) {
-    where.status = status;
   }
 
   const result = await Question.findAndCountAll({
@@ -175,7 +171,6 @@ const getAllQuestions = async (filters = {}) => {
     difficultyLevel,
     topicId,
     type,
-    status,
   } = filters;
   const offset = (page - 1) * limit;
 
@@ -197,10 +192,6 @@ const getAllQuestions = async (filters = {}) => {
 
   if (type) {
     where.type = type;
-  }
-
-  if (status) {
-    where.status = status;
   }
 
   const result = await Question.findAndCountAll({
